@@ -69,7 +69,10 @@ def make_calibration(cal, values, xlog, ylog):
     """Check the 4 calibration points + values. Returns (calibration, error)."""
     missing = [k for k in CAL_NAMES if cal[k] is None]
     if missing:
-        return None, "Still to place: " + ", ".join(missing)
+        return None, "Still to place on the plot: " + ", ".join(missing)
+    empty = [k for k in CAL_NAMES if values[k] is None]
+    if empty:
+        return None, "Type the axis value for: " + ", ".join(empty)
     if values["X1"] == values["X2"]:
         return None, "X1 and X2 need different values."
     if values["Y1"] == values["Y2"]:
@@ -412,27 +415,28 @@ left, right = st.columns([3, 1.3], gap="large")
 with right:
     n_placed = sum(ss.cal[k] is not None for k in CAL_NAMES)
     # values are read inside the expander, the check comes after
-    with st.expander(f"📐 Axis calibration ({n_placed}/4 points placed)",
-                     expanded=ss.mode == MODE_CAL or n_placed < 4):
+    with st.expander("📐 Axis calibration" + (" ✓" if ss.get("calibrated") else f" ({n_placed}/4 placed)"),
+                     expanded=ss.mode == MODE_CAL or not ss.get("calibrated")):
         if ss.mode == MODE_CAL:
             ss.cal_target = st.radio("Next click places:", CAL_NAMES, horizontal=True,
                                      index=CAL_NAMES.index(ss.cal_target))
         values = {}
         c1, c2 = st.columns(2)
-        for col, name, default in ((c1, "X1", 0.0), (c2, "X2", 1.0),
-                                   (c1, "Y1", 0.0), (c2, "Y2", 1.0)):
+        for col, name in ((c1, "X1"), (c2, "X2"), (c1, "Y1"), (c2, "Y2")):
             tick = "✅" if ss.cal[name] is not None else "⬜"
-            values[name] = col.number_input(f"{tick} {name} value", value=default,
-                                            format="%g", key=f"val_{name}")
+            # Starts empty, so nobody gets "calibrated" by accident with made-up values.
+            values[name] = col.number_input(f"{tick} {name} value", value=None, format="%g",
+                                            placeholder="type value", key=f"val_{name}")
         xlog = c1.checkbox("Log x-axis", key="xlog")
         ylog = c2.checkbox("Log y-axis", key="ylog")
         st.button("Reset calibration", on_click=reset_calibration)
 
     cal, cal_error = make_calibration(ss.cal, values, xlog, ylog)
+    ss.calibrated = cal is not None
     if cal is not None:
         st.success("Axes calibrated ✓")
     elif n_placed == 4:
-        st.error(cal_error)
+        st.warning(cal_error)
 
 # ---------------- Right column: datasets ----------------
 with right:
@@ -466,7 +470,8 @@ with left:
     elif ss.mode == MODE_ERASE:
         st.info("**Erase:** click on a dot to delete it.", icon="🧽")
     elif cal is None:
-        st.warning("Finish calibrating the axes first (right-hand side).", icon="📐")
+        st.warning(f"**Finish calibrating first:** {cal_error}. (Calibration panel, top right.)",
+                   icon="📐")
     else:
         st.info(f"**Step 3 · Adding points to “{ds['name']}”:** click on the curve. "
                 "Start a **New dataset** for each line.", icon="➕")
@@ -508,7 +513,7 @@ if click is not None:
                 ss.cal_target = still_missing[0]       # move on to the next one
             else:
                 ss.mode = MODE_ADD                     # all 4 placed: start digitizing
-                ss.flash = "All 4 calibration points placed. Check their values, then click on the curve."
+                ss.flash = "All 4 points placed. Now type their values in the calibration panel."
         elif ss.mode == MODE_ADD:
             if cal is None:
                 ss.flash = "Finish calibrating the axes before adding points."
