@@ -4,6 +4,7 @@ import io
 import math
 
 import numpy as np
+import pandas as pd
 import streamlit as st
 from PIL import Image, ImageDraw, ImageFont
 from streamlit_image_coordinates import streamlit_image_coordinates
@@ -115,6 +116,76 @@ def pixel_to_data(cal, point):
     return x, y
 
 
+def value_to_fraction(value, v1, v2, log):
+    """Inverse of fraction_to_value. Returns None if impossible (log of <= 0)."""
+    if log:
+        if value <= 0:
+            return None
+        return (math.log10(value) - math.log10(v1)) / (math.log10(v2) - math.log10(v1))
+    return (value - v1) / (v2 - v1)
+
+
+def data_to_pixel(cal, x, y):
+    """Inverse of pixel_to_data: real (x, y) -> image pixel (used by the editable table)."""
+    vals = cal["values"]
+    s = value_to_fraction(x, vals["X1"], vals["X2"], cal["xlog"])
+    r = value_to_fraction(y, vals["Y1"], vals["Y2"], cal["ylog"])
+    if s is None or r is None:
+        return None
+    u, v = cal["u"], cal["v"]
+    # Y1 - X1 = a*u + b*v  (how the two axis lines are offset from each other)
+    _, b = np.linalg.solve(np.column_stack([u, v]), cal["Y1"] - cal["X1"])
+    p = cal["X1"] + s * u + (r + b) * v
+    return float(p[0]), float(p[1])
+
+
+@st.cache_data(show_spinner=False)
+def make_sample(kind):
+    """Draw a demo plot so anyone can try the app without their own image."""
+    W, H = 900, 640
+    L, R, T, B = 120, 860, 40, 550
+    img = Image.new("RGB", (W, H), "white")
+    d = ImageDraw.Draw(img)
+    try:
+        f, fbig = ImageFont.load_default(size=18), ImageFont.load_default(size=22)
+    except TypeError:
+        f = fbig = ImageFont.load_default()
+    logy = kind == "semilog"
+
+    def X(x):
+        return L + x / 10 * (R - L)
+
+    def Y(y):
+        return B - (math.log10(y) / 3 if logy else y / 100) * (B - T)
+
+    for x in range(0, 11, 2):
+        d.line([(X(x), T), (X(x), B)], fill="#dddddd")
+        d.line([(X(x), B), (X(x), B + 8)], fill="black", width=2)
+        d.text((X(x), B + 14), str(x), fill="black", font=f, anchor="mt")
+    for y in ([1, 10, 100, 1000] if logy else range(0, 101, 20)):
+        d.line([(L, Y(y)), (R, Y(y))], fill="#dddddd")
+        d.line([(L - 8, Y(y)), (L, Y(y))], fill="black", width=2)
+        d.text((L - 14, Y(y)), str(y), fill="black", font=f, anchor="rm")
+    d.line([(L, B), (R, B)], fill="black", width=2)
+    d.line([(L, T), (L, B)], fill="black", width=2)
+    d.text(((L + R) / 2, B + 50), "Time (s)", fill="black", font=fbig, anchor="mt")
+    d.text((22, (T + B) / 2), "Signal", fill="black", font=fbig, anchor="lm")
+    xs = np.linspace(0, 10, 41)
+    if logy:
+        curves = [(2 * 1.8 ** xs, "#1f77b4"), (10 ** (0.25 * xs), "#d62728")]
+    else:
+        curves = [(xs ** 2, "#1f77b4"), (20 + 6 * xs, "#d62728")]
+    for ys, col in curves:
+        d.line([(X(x), Y(y)) for x, y in zip(xs, ys)], fill=col, width=3)
+        for x, y in zip(xs[::4], ys[::4]):
+            d.ellipse([X(x) - 5, Y(y) - 5, X(x) + 5, Y(y) + 5], fill=col)
+    if logy:   # pretend it's a slightly crooked scan
+        img = img.rotate(-3, expand=True, fillcolor="white", resample=Image.BICUBIC)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
 # ---------------------------------------------------------------------------
 # CSV export (Step 6)
 # ---------------------------------------------------------------------------
@@ -154,18 +225,33 @@ def build_csv(cal, datasets, x_label, y_label, sort_by_x=False):
 # ---------------------------------------------------------------------------
 # Drawing
 # ---------------------------------------------------------------------------
-def draw_plot(img, datasets, active, cal, scale):
-    """Resized copy of the image with calibration marks and data dots drawn on."""
-    w, h = img.size
-    shown = img.resize((round(w * scale), round(h * scale)))
+def get_view(img, zoom, pan_x, pan_y):
+    """Which part of the image to show: (left, top, width, height, scale).
+
+    zoom 1 = whole image. pan_x / pan_y (0-100 %) choose the centre when zoomed.
+    scale converts image pixels -> screen pixels.
+    """
+    W, H = img.size
+    vw, vh = W / zoom, H / zoom
+    left = min(max(pan_x / 100 * W - vw / 2, 0), W - vw)
+    top = min(max(pan_y / 100 * H - vh / 2, 0), H - vh)
+    return left, top, vw, vh, DISPLAY_WIDTH / vw
+
+
+def draw_plot(img, datasets, active, cal, view):
+    """The visible part of the image, enlarged, with calibration marks and dots drawn on."""
+    left, top, vw, vh, scale = view
+    resample = Image.LANCZOS if scale < 1 else Image.BICUBIC
+    shown = img.resize((DISPLAY_WIDTH, max(1, round(vh * scale))), resample,
+                       box=(left, top, left + vw, top + vh))
     d = ImageDraw.Draw(shown)
     try:
         font = ImageFont.load_default(size=16)
     except TypeError:                     # older Pillow
         font = ImageFont.load_default()
 
-    def sc(p):
-        return p[0] * scale, p[1] * scale
+    def sc(p):                       # image pixel -> screen pixel
+        return (p[0] - left) * scale, (p[1] - top) * scale
 
     # Calibration: thin lines along each axis, then a labelled cross per point.
     for a, b in (("X1", "X2"), ("Y1", "Y2")):
@@ -200,6 +286,11 @@ ss.setdefault("cal_target", "X1")                        # which calibration poi
 ss.setdefault("mode", MODE_CAL)
 ss.setdefault("last_click", None)                        # so a click isn't added twice
 ss.setdefault("image_id", None)                          # which image all this belongs to
+ss.setdefault("sample", None)                            # which demo plot is loaded, if any
+ss.setdefault("flash", None)                             # one-off message for the next run
+ss.setdefault("zoom", 1.0)
+ss.setdefault("pan_x", 50)
+ss.setdefault("pan_y", 50)
 
 
 def new_dataset():
@@ -247,58 +338,99 @@ def reset_calibration():
     ss.mode = MODE_CAL
 
 
-# ---------------------------------------------------------------------------
-# Page
-# ---------------------------------------------------------------------------
-st.title("📈 Plot Digitizer")
+def load_sample(kind):
+    ss.sample = kind
 
-up = st.file_uploader("Upload a plot", type=["png", "jpg", "jpeg", "gif", "tif", "tiff"])
-if up is None:
-    st.info("Upload an image of a graph to start.")
+
+def reset_zoom():
+    ss.zoom, ss.pan_x, ss.pan_y = 1.0, 50, 50
+
+
+# ---------------------------------------------------------------------------
+# Sidebar: how-to, upload, axis labels
+# ---------------------------------------------------------------------------
+with st.sidebar:
+    st.title("📈 Plot Digitizer")
+    st.caption("Turn a picture of a graph back into numbers.")
+    st.markdown(
+        "**How to use it**\n"
+        "1. **Upload** an image of a plot\n"
+        "2. **Calibrate:** click 2 known ticks on each axis and type their values\n"
+        "3. **Add points:** click on the curve (one dataset per line)\n"
+        "4. **Download** the CSV below the plot"
+    )
+    st.divider()
+    up = st.file_uploader("1 · Upload a plot", type=["png", "jpg", "jpeg", "gif", "tif", "tiff"],
+                          help="PNG, JPG, GIF or TIFF, colour or greyscale.")
+    if up is None:
+        st.caption("No image handy? Try a sample:")
+        s1, s2 = st.columns(2)
+        s1.button("Linear plot", on_click=load_sample, args=("linear",), width="stretch")
+        s2.button("Semi-log, tilted", on_click=load_sample, args=("semilog",), width="stretch")
+    st.divider()
+    st.markdown("**Axis labels** (used in the table and CSV)")
+    x_label = st.text_input("x-axis label", value="x", key="x_label").strip() or "x"
+    y_label = st.text_input("y-axis label", value="y", key="y_label").strip() or "y"
+
+# Which image are we using?
+if up is not None:
+    data, source = up.getvalue(), up.name
+elif ss.sample:
+    data, source = make_sample(ss.sample), f"sample ({ss.sample})"
+else:
+    st.title("📈 Plot Digitizer")
+    st.info("⬅️ **Upload an image of a graph** in the sidebar to get started, "
+            "or load one of the sample plots.")
+    st.markdown(
+        "- **Calibrate** with two known values on each axis. Linear, log and semi-log axes "
+        "work, and so do slightly tilted scans.\n"
+        "- **Digitize** by clicking on the curve. Each dataset gets its own colour.\n"
+        "- **Fix mistakes** with Undo, click-to-erase, or by editing the table.\n"
+        "- **Download** a CSV with dataset names, axis labels and the x-y values."
+    )
     st.stop()
 
-data = up.getvalue()
-img = load_image(data)
+try:
+    img = load_image(data)
+except Exception:
+    st.error("Sorry, that file couldn't be opened as an image. Try a PNG, JPG, GIF or TIFF.")
+    st.stop()
 
-# A different image was uploaded -> start over.
+# A different image was loaded -> start over.
 image_id = hashlib.md5(data).hexdigest()
 if ss.image_id != image_id:
     ss.image_id = image_id
-    for ds in ss.datasets:
-        ds["points"] = []
+    for d_ in ss.datasets:
+        d_["points"] = []
     reset_calibration()
+    reset_zoom()
 
 left, right = st.columns([3, 1.3], gap="large")
 
-# ---------------- Right column: mode + calibration ----------------
+# ---------------- Right column: calibration ----------------
 with right:
-    # Radios without a `key`, so the code below may change ss.mode / ss.cal_target freely.
-    ss.mode = st.radio("What do clicks do?", MODES, index=MODES.index(ss.mode))
-
-    st.subheader("Axis calibration")
-    if ss.mode == MODE_CAL:
-        ss.cal_target = st.radio("Next click places:", CAL_NAMES, horizontal=True,
-                                 index=CAL_NAMES.index(ss.cal_target))
-
-    a1, a2 = st.columns(2)
-    x_label = a1.text_input("x-axis label", value="x", key="x_label").strip() or "x"
-    y_label = a2.text_input("y-axis label", value="y", key="y_label").strip() or "y"
-
-    values = {}
-    c1, c2 = st.columns(2)
-    for col, name, default in ((c1, "X1", 0.0), (c2, "X2", 1.0),
-                               (c1, "Y1", 0.0), (c2, "Y2", 1.0)):
-        tick = "✅" if ss.cal[name] is not None else "⬜"
-        values[name] = col.number_input(f"{tick} {name} value", value=default,
-                                        format="%g", key=f"val_{name}")
-    xlog = c1.checkbox("Log x-axis", key="xlog")
-    ylog = c2.checkbox("Log y-axis", key="ylog")
-    st.button("Reset calibration", on_click=reset_calibration)
+    n_placed = sum(ss.cal[k] is not None for k in CAL_NAMES)
+    # values are read inside the expander, the check comes after
+    with st.expander(f"📐 Axis calibration ({n_placed}/4 points placed)",
+                     expanded=ss.mode == MODE_CAL or n_placed < 4):
+        if ss.mode == MODE_CAL:
+            ss.cal_target = st.radio("Next click places:", CAL_NAMES, horizontal=True,
+                                     index=CAL_NAMES.index(ss.cal_target))
+        values = {}
+        c1, c2 = st.columns(2)
+        for col, name, default in ((c1, "X1", 0.0), (c2, "X2", 1.0),
+                                   (c1, "Y1", 0.0), (c2, "Y2", 1.0)):
+            tick = "✅" if ss.cal[name] is not None else "⬜"
+            values[name] = col.number_input(f"{tick} {name} value", value=default,
+                                            format="%g", key=f"val_{name}")
+        xlog = c1.checkbox("Log x-axis", key="xlog")
+        ylog = c2.checkbox("Log y-axis", key="ylog")
+        st.button("Reset calibration", on_click=reset_calibration)
 
     cal, cal_error = make_calibration(ss.cal, values, xlog, ylog)
     if cal is not None:
-        st.success("Calibrated ✓")
-    elif all(ss.cal[k] is not None for k in CAL_NAMES):
+        st.success("Axes calibrated ✓")
+    elif n_placed == 4:
         st.error(cal_error)
 
 # ---------------- Right column: datasets ----------------
@@ -313,41 +445,57 @@ with right:
     )
     ds = ss.datasets[ss.active]
     n1, n2 = st.columns([3, 1])
-    ds["name"] = n1.text_input("Name", value=ds["name"], key=f"name_{ds['id']}")
+    ds["name"] = n1.text_input("Name", value=ds["name"], key=f"name_{ds['id']}").strip() or ds["name"]
     ds["color"] = n2.color_picker("Colour", value=ds["color"], key=f"color_{ds['id']}")
     d1, d2 = st.columns(2)
     d1.button("➕ New dataset", on_click=add_dataset, width="stretch")
     d2.button("🗑️ Delete dataset", on_click=delete_dataset, width="stretch")
 
-# ---------------- Left column: instructions, buttons, plot ----------------
+# ---------------- Left column: mode, instructions, zoom, plot ----------------
 with left:
+    ss.mode = st.radio("What do clicks on the plot do?", MODES, horizontal=True,
+                       index=MODES.index(ss.mode))
+
+    if ss.flash:
+        st.toast(ss.flash)
+        ss.flash = None
     if ss.mode == MODE_CAL:
-        st.info(f"**Calibrate:** click **{ss.cal_target}**: {CAL_HELP[ss.cal_target]}. "
-                "Then type its value on the right.")
+        st.info(f"**Step 2 · Calibrate:** click **{ss.cal_target}**, {CAL_HELP[ss.cal_target]}. "
+                "Then type its value on the right.", icon="📐")
     elif ss.mode == MODE_ERASE:
-        st.info("**Erase:** click on a dot to delete it.")
+        st.info("**Erase:** click on a dot to delete it.", icon="🧽")
     elif cal is None:
-        st.warning("Finish calibrating first (see the right-hand side).")
+        st.warning("Finish calibrating the axes first (right-hand side).", icon="📐")
     else:
-        st.info(f"**Adding points to “{ds['name']}”:** click on the curve.")
+        st.info(f"**Step 3 · Adding points to “{ds['name']}”:** click on the curve. "
+                "Start a **New dataset** for each line.", icon="➕")
 
-    b1, b2, b3 = st.columns([1, 1, 4])
-    b1.button("↩️ Undo", on_click=undo_point, disabled=not ds["points"])
-    b2.button("🧹 Clear", on_click=clear_points, disabled=not ds["points"])
-    b3.write(f"**{len(ds['points'])}** points in “{ds['name']}”")
+    z1, z2, z3, z4 = st.columns([1.3, 1.2, 1.2, 0.8])
+    z1.select_slider("🔍 Zoom", options=[1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0], key="zoom",
+                     format_func=lambda z: f"{z:g}×")
+    zoomed = ss.zoom > 1
+    z2.slider("↔ Pan", 0, 100, key="pan_x", disabled=not zoomed)
+    z3.slider("↕ Pan", 0, 100, key="pan_y", disabled=not zoomed)
+    z4.button("Reset zoom", on_click=reset_zoom, disabled=not zoomed)
 
-    scale = DISPLAY_WIDTH / img.width
-    shown = draw_plot(img, ss.datasets, ss.active, ss.cal, scale)
+    view = get_view(img, ss.zoom, ss.pan_x, ss.pan_y)
+    shown = draw_plot(img, ss.datasets, ss.active, ss.cal, view)
     click = streamlit_image_coordinates(shown, key="plot")
+
+    b1, b2, b3 = st.columns([1, 1, 3])
+    b1.button("↩️ Undo point", on_click=undo_point, disabled=not ds["points"], width="stretch")
+    b2.button("🧹 Clear dataset", on_click=clear_points, disabled=not ds["points"], width="stretch")
+    b3.caption(f"{source} · {img.width}×{img.height} px")
 
 # ---------------- Handle a new click ----------------
 if click is not None:
     this_click = (click["x"], click["y"], click.get("unix_time"))
     if this_click != ss.last_click:
         ss.last_click = this_click
+        v_left, v_top, vw, vh, scale = view
         shown_width = click.get("width") or shown.width
-        k = img.width / shown_width                    # screen px -> image px
-        p = (click["x"] * k, click["y"] * k)
+        k = vw / shown_width                           # screen px -> image px
+        p = (v_left + click["x"] * k, v_top + click["y"] * k)
 
         if ss.mode == MODE_CAL:
             ss.cal[ss.cal_target] = p
@@ -356,36 +504,62 @@ if click is not None:
                 ss.cal_target = still_missing[0]       # move on to the next one
             else:
                 ss.mode = MODE_ADD                     # all 4 placed: start digitizing
-        elif ss.mode == MODE_ADD and cal is not None:
-            ds["points"].append(p)
-        elif ss.mode == MODE_ERASE:
-            # Find the closest dot (in any dataset) within ERASE_RADIUS on screen.
+                ss.flash = "All 4 calibration points placed. Check their values, then click on the curve."
+        elif ss.mode == MODE_ADD:
+            if cal is None:
+                ss.flash = "Finish calibrating the axes before adding points."
+            else:
+                ds["points"].append(p)
+        else:
+            # Erase: closest dot (in any dataset) within ERASE_RADIUS on screen.
             best = None
             for di, other in enumerate(ss.datasets):
                 for pi, q in enumerate(other["points"]):
-                    dist = math.hypot(q[0] - p[0], q[1] - p[1]) * scale
+                    dist = math.hypot(q[0] - p[0], q[1] - p[1]) * (shown_width / vw)
                     if dist <= ERASE_RADIUS and (best is None or dist < best[0]):
                         best = (dist, di, pi)
             if best:
                 ss.datasets[best[1]]["points"].pop(best[2])
+            else:
+                ss.flash = "No dot there. Click right on a dot to erase it."
         st.rerun()                                     # redraw right away
 
-# ---------------- Table of values ----------------
+# ---------------- Editable table of the active dataset ----------------
 with right:
     st.subheader(f"Points in “{ds['name']}”")
-    if not ds["points"]:
-        st.caption("No points yet.")
-    elif cal is None:
-        st.caption("Values appear once the axes are calibrated.")
+    if cal is None:
+        st.caption("Values appear here once the axes are calibrated.")
     else:
-        rows = [pixel_to_data(cal, p) for p in ds["points"]]
-        st.dataframe({x_label: [float(fmt(x)) for x, _ in rows],
-                      y_label if y_label != x_label else y_label + " ": [float(fmt(y)) for _, y in rows]})
+        cur = pd.DataFrame([pixel_to_data(cal, p) for p in ds["points"]],
+                           columns=["x", "y"], dtype=float)
+        # The key changes whenever the points or calibration change, so the
+        # editor always starts from the current values.
+        version = hash((ds["id"], tuple(ds["points"]), tuple(values.values()), xlog, ylog,
+                        tuple(ss.cal[k] for k in CAL_NAMES)))
+        edited = st.data_editor(
+            cur, key=f"editor_{version}", num_rows="dynamic", width="stretch",
+            column_config={
+                "x": st.column_config.NumberColumn(x_label, format="%.6g"),
+                "y": st.column_config.NumberColumn(y_label, format="%.6g"),
+            },
+        )
+        st.caption("Type in the table to fix a value, add or delete rows: the dots move to match.")
+        edited = edited.dropna(how="all")
+        if edited.isna().any().any():
+            st.caption("⏳ Fill in both x and y to apply the new row.")
+        elif edited.shape != cur.shape or not np.allclose(edited.to_numpy(float),
+                                                          cur.to_numpy(float), rtol=1e-9):
+            new_points = [data_to_pixel(cal, x, y) for x, y in edited.to_numpy(float)]
+            if any(p is None for p in new_points):
+                st.error("A log axis can't take values of 0 or below.")
+            else:
+                ds["points"] = new_points
+                st.rerun()
 
 # ---------------- Export ----------------
 with left:
-    st.subheader("Download data")
-    total = sum(len(d["points"]) for d in ss.datasets)
+    st.subheader("4 · Download data")
+    total = sum(len(d_["points"]) for d_ in ss.datasets)
     if cal is None:
         st.caption("Calibrate the axes and add points to enable the download.")
     elif total == 0:
@@ -399,7 +573,7 @@ with left:
         csv_text = build_csv(cal, ss.datasets, x_label, y_label, sort_by_x)
         st.download_button("⬇️ Download CSV", csv_text, file_name=file_name,
                            mime="text/csv", type="primary")
-        n_sets = sum(1 for d in ss.datasets if d["points"])
+        n_sets = sum(1 for d_ in ss.datasets if d_["points"])
         st.caption(f"{total} points in {n_sets} dataset(s).")
         with st.expander("Preview the CSV"):
             st.code(csv_text, language="text")
