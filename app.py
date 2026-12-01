@@ -1,3 +1,4 @@
+import csv
 import hashlib
 import io
 import math
@@ -112,6 +113,42 @@ def pixel_to_data(cal, point):
     x = fraction_to_value(s, vals["X1"], vals["X2"], cal["xlog"])
     y = fraction_to_value(r, vals["Y1"], vals["Y2"], cal["ylog"])
     return x, y
+
+
+# ---------------------------------------------------------------------------
+# CSV export (Step 6)
+# ---------------------------------------------------------------------------
+def fmt(v):
+    """6 significant figures: 3.2000000004 -> 3.2"""
+    return f"{v:.6g}"
+
+
+def build_csv(cal, datasets, x_label, y_label, sort_by_x=False):
+    """CSV in the handout's format:
+         row 1: dataset names (each above its x column, blank above y)
+         row 2: axis labels
+         then : x, y pairs side by side; shorter datasets get blank cells
+    """
+    columns = []
+    for ds in datasets:
+        if not ds["points"]:
+            continue                                   # skip empty datasets
+        rows = [pixel_to_data(cal, p) for p in ds["points"]]
+        if sort_by_x:
+            rows.sort(key=lambda r: r[0])
+        columns.append((ds["name"], rows))
+
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator="\n")          # csv adds quotes if a name has a comma
+    w.writerow([cell for name, _ in columns for cell in (name, "")])
+    w.writerow([cell for _ in columns for cell in (x_label, y_label)])
+    longest = max((len(rows) for _, rows in columns), default=0)
+    for i in range(longest):
+        line = []
+        for _, rows in columns:
+            line += [fmt(rows[i][0]), fmt(rows[i][1])] if i < len(rows) else ["", ""]
+        w.writerow(line)
+    return out.getvalue()
 
 
 # ---------------------------------------------------------------------------
@@ -243,6 +280,10 @@ with right:
         ss.cal_target = st.radio("Next click places:", CAL_NAMES, horizontal=True,
                                  index=CAL_NAMES.index(ss.cal_target))
 
+    a1, a2 = st.columns(2)
+    x_label = a1.text_input("x-axis label", value="x", key="x_label").strip() or "x"
+    y_label = a2.text_input("y-axis label", value="y", key="y_label").strip() or "y"
+
     values = {}
     c1, c2 = st.columns(2)
     for col, name, default in ((c1, "X1", 0.0), (c2, "X2", 1.0),
@@ -338,4 +379,27 @@ with right:
         st.caption("Values appear once the axes are calibrated.")
     else:
         rows = [pixel_to_data(cal, p) for p in ds["points"]]
-        st.dataframe([{"x": float(f"{x:.6g}"), "y": float(f"{y:.6g}")} for x, y in rows])
+        st.dataframe({x_label: [float(fmt(x)) for x, _ in rows],
+                      y_label if y_label != x_label else y_label + " ": [float(fmt(y)) for _, y in rows]})
+
+# ---------------- Export ----------------
+with left:
+    st.subheader("Download data")
+    total = sum(len(d["points"]) for d in ss.datasets)
+    if cal is None:
+        st.caption("Calibrate the axes and add points to enable the download.")
+    elif total == 0:
+        st.caption("Add some points to enable the download.")
+    else:
+        e1, e2 = st.columns([2, 1])
+        file_name = e1.text_input("File name", value="digitized_data.csv").strip() or "digitized_data.csv"
+        if not file_name.lower().endswith(".csv"):
+            file_name += ".csv"
+        sort_by_x = e2.checkbox("Sort each dataset by x", key="sort_x")
+        csv_text = build_csv(cal, ss.datasets, x_label, y_label, sort_by_x)
+        st.download_button("⬇️ Download CSV", csv_text, file_name=file_name,
+                           mime="text/csv", type="primary")
+        n_sets = sum(1 for d in ss.datasets if d["points"])
+        st.caption(f"{total} points in {n_sets} dataset(s).")
+        with st.expander("Preview the CSV"):
+            st.code(csv_text, language="text")
