@@ -23,7 +23,7 @@ MODE_CAL = "📐 Calibrate axes"
 MODE_ADD = "➕ Add points"
 MODE_ERASE = "🧽 Erase points"
 MODES = [MODE_CAL, MODE_ADD, MODE_ERASE]
-ERASE_RADIUS = 12     # click within this many screen pixels of a dot to erase it
+ERASE_RADIUS = 20     # click within this many screen pixels of a dot to erase it
 
 # One colour per dataset, chosen to be easy to tell apart.
 PALETTE = ["#e6194B", "#3cb44b", "#4363d8", "#f58231", "#911eb4",
@@ -271,12 +271,14 @@ def draw_plot(img, datasets, active, cal, view):
                stroke_width=3, stroke_fill="white")
 
     # Data points: each dataset in its own colour; the active one drawn bigger.
+    # A white halo + black ring makes them stand out even on a line of the same colour.
     for i, ds in enumerate(datasets):
         r = DOT_RADIUS + 1 if i == active else DOT_RADIUS - 1
         for p in ds["points"]:
             x, y = sc(p)
-            d.ellipse([x - r, y - r, x + r, y + r], fill=ds["color"],
-                      outline="white", width=2 if i == active else 1)
+            d.ellipse([x - r - 3, y - r - 3, x + r + 3, y + r + 3], fill="white")
+            d.ellipse([x - r - 1.5, y - r - 1.5, x + r + 1.5, y + r + 1.5], fill="black")
+            d.ellipse([x - r, y - r, x + r, y + r], fill=ds["color"])
     return shown
 
 
