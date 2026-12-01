@@ -30,7 +30,8 @@ PALETTE = ["#e6194B", "#3cb44b", "#4363d8", "#f58231", "#911eb4",
            "#00a3b4", "#f032e6", "#9A6324", "#469990", "#808000"]
 
 
-st.set_page_config(page_title="Plot Digitizer", page_icon="📈", layout="wide")
+st.set_page_config(page_title="Plot Digitizer", page_icon="📈", layout="wide",
+                   initial_sidebar_state="expanded")
 
 
 # ---------------------------------------------------------------------------
@@ -480,7 +481,10 @@ with left:
 
     view = get_view(img, ss.zoom, ss.pan_x, ss.pan_y)
     shown = draw_plot(img, ss.datasets, ss.active, ss.cal, view)
-    click = streamlit_image_coordinates(shown, key="plot")
+    # use_column_width: shrink the picture to fit the column on smaller screens.
+    # Clicks are scaled back using the width the browser actually drew it at.
+    click = streamlit_image_coordinates(shown, key="plot", use_column_width="always",
+                                        cursor="crosshair")
 
     b1, b2, b3 = st.columns([1, 1, 3])
     b1.button("↩️ Undo point", on_click=undo_point, disabled=not ds["points"], width="stretch")
