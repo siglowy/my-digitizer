@@ -476,7 +476,8 @@ with right:
     ds["color"] = n2.color_picker("Colour", value=ds["color"], key=f"color_{ds['id']}")
     d1, d2 = st.columns(2)
     d1.button("➕ New dataset", on_click=add_dataset, width="stretch")
-    d2.button("🗑️ Delete dataset", on_click=delete_dataset, width="stretch")
+    d2.button("🗑️ Delete", on_click=delete_dataset, width="stretch",
+              help="Delete the active dataset")
 
 # ---------------- Left column: mode, instructions, zoom, plot ----------------
 with left:
@@ -515,7 +516,7 @@ with left:
 
     b1, b2, b3 = st.columns([1, 1, 3])
     b1.button("↩️ Undo point", on_click=undo_point, disabled=not ds["points"], width="stretch")
-    b2.button("🧹 Clear dataset", on_click=clear_points, disabled=not ds["points"], width="stretch")
+    b2.button("🧹 Clear all", on_click=clear_points, disabled=not ds["points"], width="stretch")
     b3.caption(f"{source} · {img.width}×{img.height} px")
 
 # ---------------- Handle a new click ----------------
