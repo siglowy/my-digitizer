@@ -45,6 +45,9 @@ st.markdown(
         font-size: 3.4rem !important;
         color: #d63384 !important;
     }
+    section[data-testid="stSidebar"] h1 {
+        font-size: 2.5rem !important;      /* smaller in the sidebar so it fits on one line */
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -388,8 +391,8 @@ with st.sidebar:
     if up is None:
         st.caption("No image handy? Try a sample:")
         s1, s2 = st.columns(2)
-        s1.button("Linear plot", on_click=load_sample, args=("linear",), width="stretch")
-        s2.button("Semi-log, tilted", on_click=load_sample, args=("semilog",), width="stretch")
+        s1.button("Linear", on_click=load_sample, args=("linear",), width="stretch")
+        s2.button("Log, tilted", on_click=load_sample, args=("semilog",), width="stretch")
     st.divider()
     st.markdown("**Axis labels** (used in the table and CSV)")
     x_label = st.text_input("x-axis label", value="x", key="x_label").strip() or "x"
