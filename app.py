@@ -26,11 +26,11 @@ MODES = [MODE_CAL, MODE_ADD, MODE_ERASE]
 ERASE_RADIUS = 20     # click within this many screen pixels of a dot to erase it
 
 # One colour per dataset, chosen to be easy to tell apart.
-PALETTE = ["#e6194B", "#3cb44b", "#4363d8", "#f58231", "#911eb4",
+PALETTE = ["#d63384", "#3cb44b", "#4363d8", "#f58231", "#911eb4",
            "#00a3b4", "#f032e6", "#9A6324", "#469990", "#808000"]
 
 
-st.set_page_config(page_title="Plot Digitizer", page_icon="📈", layout="wide",
+st.set_page_config(page_title="Plot Digitizer", page_icon="🌸", layout="wide",
                    initial_sidebar_state="expanded")
 
 
@@ -356,7 +356,7 @@ def reset_zoom():
 # Sidebar: how-to, upload, axis labels
 # ---------------------------------------------------------------------------
 with st.sidebar:
-    st.title("📈 Plot Digitizer")
+    st.title("🌸 Plot Digitizer")
     st.caption("Turn a picture of a graph back into numbers.")
     st.markdown(
         "**How to use it**\n"
@@ -384,7 +384,7 @@ if up is not None:
 elif ss.sample:
     data, source = make_sample(ss.sample), f"sample ({ss.sample})"
 else:
-    st.title("📈 Plot Digitizer")
+    st.title("🌸 Plot Digitizer")
     st.info("⬅️ **Upload an image of a graph** in the sidebar to get started, "
             "or load one of the sample plots.")
     st.markdown(
