@@ -34,80 +34,167 @@ st.set_page_config(page_title="Plot Digitizer", page_icon="🌸", layout="wide",
                    initial_sidebar_state="expanded")
 
 # ---------------------------------------------------------------------------
-# Look and feel: fonts, background images and "card" styling.
-# Colours live in .streamlit/config.toml; the two images are in static/ and are
-# served by Streamlit at app/static/<name> (enableStaticServing in config.toml).
-# Each image sits under a see-through pale layer so text always stays readable.
+# Look and feel: a Y2K / MySpace-style theme. This is ONLY styling (CSS) plus
+# three tiny helpers below; none of it changes how the digitizer works.
+# Colours are in .streamlit/config.toml; the two background images are in static/
+# (served at app/static/<name> because enableStaticServing is on in config.toml).
 # ---------------------------------------------------------------------------
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Pixelify+Sans:wght@400;600&display=swap');
 
-    /* Page background: pink sigilism texture, softened */
+    /* Page: white polka dots over the pink sigilism image */
     [data-testid="stAppViewContainer"] {
-        background:
-            linear-gradient(rgba(255, 245, 249, 0.55), rgba(255, 245, 249, 0.55)),
-            url("app/static/pink_sigilism.jpg") center / cover fixed;
+        background-color: #fbd3e6;
+        background-image:
+            radial-gradient(rgba(255,255,255,0.9) 2.2px, transparent 2.6px),
+            linear-gradient(rgba(251, 211, 230, 0.55), rgba(251, 211, 230, 0.55)),
+            url("app/static/pink_sigilism.jpg");
+        background-size: 26px 26px, cover, cover;
+        background-attachment: fixed;
     }
     [data-testid="stHeader"] { background: transparent; }
 
-    /* Sidebar background: coquette lace */
+    /* Sidebar: coquette lace, with a dashed pink edge */
     section[data-testid="stSidebar"] {
         background:
-            linear-gradient(rgba(255, 250, 252, 0.45), rgba(255, 250, 252, 0.45)),
+            linear-gradient(rgba(255, 250, 252, 0.5), rgba(255, 250, 252, 0.5)),
             url("app/static/coquette_lace.jpg") center / cover;
-        border-right: 1px solid rgba(214, 51, 132, 0.25);
+        border-right: 3px dashed #f19cc4;
     }
 
-    /* Main content on a frosted white card, so the background never fights the plot */
+    /* Main area: one big white "page" with a double pink border and a
+       chunky retro offset shadow */
     .block-container, [data-testid="stMainBlockContainer"] {
-        background: rgba(255, 255, 255, 0.82);
-        backdrop-filter: blur(4px);
-        border: 1px solid rgba(214, 51, 132, 0.18);
-        border-radius: 22px;
-        box-shadow: 0 10px 40px rgba(120, 40, 80, 0.12);
-        padding: 2rem 2.5rem 2.5rem !important;
-        margin: 2.5rem 1.75rem;
-        max-width: calc(100% - 3.5rem);   /* even gap on both sides of the card */
+        background: #fffafc;
+        border: 3px solid #f19cc4;
+        outline: 2px dashed #f7c0da;
+        outline-offset: -12px;
+        border-radius: 14px;
+        box-shadow: 8px 8px 0 #f7b6d4;
+        padding: 1.6rem 2.4rem 2.4rem !important;
+        margin: 2.2rem 1.75rem;
+        max-width: calc(100% - 3.5rem);
     }
 
-    /* Title: calligraphy, rose pink */
+    /* Calligraphy title */
     h1 {
         font-family: 'Great Vibes', cursive !important;
         font-weight: 400 !important;
         font-size: 3.4rem !important;
         color: #d63384 !important;
-        letter-spacing: 0.5px;
+        padding: 0 !important;
     }
-    section[data-testid="stSidebar"] h1 {
-        font-size: 2.5rem !important;     /* smaller in the sidebar so it fits on one line */
+    section[data-testid="stSidebar"] h1 { font-size: 2.4rem !important; }
+
+    /* Header banner: gingham with the title on a white label */
+    .y2k-banner {
+        background-color: #fff;
+        background-image:
+            linear-gradient(90deg, rgba(241,156,196,0.45) 50%, transparent 50%),
+            linear-gradient(rgba(241,156,196,0.45) 50%, transparent 50%);
+        background-size: 22px 22px;
+        border: 2px solid #f19cc4;
+        border-radius: 12px;
+        padding: 0.9rem;
+        text-align: center;
+    }
+    .y2k-banner .label {
+        display: inline-block;
+        background: #fffafc;
+        border: 2px dashed #f19cc4;
+        border-radius: 999px;
+        padding: 0.1rem 2.2rem 0.4rem;
+    }
+    .y2k-banner .tagline, .y2k-marquee, .y2k-bar, .y2k-badge {
+        font-family: 'Pixelify Sans', monospace;
+    }
+    .y2k-banner .tagline { color: #9c2a63; font-size: 0.95rem; margin-top: -0.4rem; }
+
+    /* Scrolling MySpace marquee */
+    .y2k-marquee {
+        background: #3d1f33;
+        color: #ffd1e6;
+        border-radius: 8px;
+        padding: 0.25rem 0;
+        margin: 0.7rem 0 1.1rem;
+        font-size: 0.95rem;
+        letter-spacing: 1px;
     }
 
-    /* Section headings: small caps feel, with a thin pink underline */
-    h2, h3 {
-        letter-spacing: 0.04em;
-        border-bottom: 1px solid rgba(214, 51, 132, 0.25);
-        padding-bottom: 0.25rem;
+    /* Striped title bar used on each box ("♡ datasets ♡" etc.) */
+    .y2k-bar {
+        background: repeating-linear-gradient(45deg, #d63384 0 8px, #e2559b 8px 16px);
+        color: #fff;
+        text-shadow: 1px 1px 0 #7a1747;
+        border: 2px solid #fff;
+        outline: 2px solid #f19cc4;
+        border-radius: 8px;
+        padding: 0.2rem 0.6rem;
+        margin: 0.6rem 0 0.7rem;
+        text-align: center;
+        font-size: 1.05rem;
+        letter-spacing: 1.5px;
     }
 
-    /* Rounded, softly shadowed buttons; the plot gets a clean frame */
+
+    /* Footer badges, like 88x31 website buttons */
+    .y2k-footer { text-align: center; margin-top: 1.6rem; }
+    .y2k-badge {
+        display: inline-block;
+        width: 88px; height: 31px; line-height: 27px;
+        margin: 2px; border: 2px outset #f7c0da; border-radius: 3px;
+        font-size: 0.75rem; color: #fff; text-shadow: 1px 1px 0 #00000055;
+    }
+    .y2k-footer .small { font-size: 0.8rem; color: #9c2a63; margin-top: 0.4rem; }
+
+    /* Rounded pill buttons in the pixel font */
     .stButton > button, .stDownloadButton > button {
         border-radius: 999px !important;
-        box-shadow: 0 2px 8px rgba(214, 51, 132, 0.12);
+        border: 2px solid #f19cc4 !important;
+        font-family: 'Pixelify Sans', monospace !important;
     }
     [data-testid="stExpander"] {
-        border-radius: 14px !important;
-        background: rgba(255, 255, 255, 0.6);
+        border: 2px dashed #f19cc4 !important;
+        border-radius: 12px !important;
     }
     iframe[title*="streamlit_image_coordinates"] {
+        border: 3px solid #f19cc4;
         border-radius: 10px;
-        box-shadow: 0 4px 18px rgba(120, 40, 80, 0.15);
     }
     </style>
     """,
     unsafe_allow_html=True,
 )
+
+
+def box_title(text):
+    """A striped pink title bar, e.g. box_title("datasets") -> ♡ datasets ♡"""
+    st.markdown(f'<div class="y2k-bar">♡ {text} ♡</div>', unsafe_allow_html=True)
+
+
+def page_header():
+    """Gingham banner with the title, plus the scrolling marquee underneath."""
+    st.markdown(
+        '<div class="y2k-banner"><div class="label"><h1>🌸 Plot Digitizer</h1>'
+        '<div class="tagline">✧ turn a picture of a graph back into numbers ✧</div></div></div>'
+        '<div class="y2k-marquee"><marquee scrollamount="4">'
+        '✧･ﾟ: *✧･ﾟ:* &nbsp; welcome to the plot digitizer ♡ upload a graph ♡ calibrate the axes '
+        '♡ click the points ♡ download your data &nbsp; *:･ﾟ✧*:･ﾟ✧'
+        '</marquee></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def page_footer():
+    """Little 88x31-style badges at the bottom of the page."""
+    badges = [("♡ NE111", "#d63384"), ("python", "#4b7bc7"),
+              ("streamlit", "#ff4b4b"), ("y2k 4ever", "#9b59b6")]
+    html = "".join(f'<span class="y2k-badge" style="background:{c}">{t}</span>' for t, c in badges)
+    st.markdown(f'<div class="y2k-footer">{html}'
+                '<div class="small">made with ♡ · best viewed on any browser</div></div>',
+                unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
@@ -433,7 +520,6 @@ def reset_zoom():
 # ---------------------------------------------------------------------------
 with st.sidebar:
     st.title("🌸 Plot Digitizer")
-    st.caption("✧ turn a picture of a graph back into numbers ✧")
     st.markdown(
         "**How to use it**\n"
         "1. **Upload** an image of a plot\n"
@@ -460,7 +546,7 @@ if up is not None:
 elif ss.sample:
     data, source = make_sample(ss.sample), f"sample ({ss.sample})"
 else:
-    st.title("🌸 Plot Digitizer")
+    page_header()
     st.info("⬅️ **Upload an image of a graph** in the sidebar to get started, "
             "or load one of the sample plots.")
     st.markdown(
@@ -487,6 +573,7 @@ if ss.image_id != image_id:
     reset_calibration()
     reset_zoom()
 
+page_header()
 left, right = st.columns([3, 1.3], gap="large")
 
 # ---------------- Right column: calibration ----------------
@@ -518,7 +605,7 @@ with right:
 
 # ---------------- Right column: datasets ----------------
 with right:
-    st.subheader("Datasets")
+    box_title("datasets")
     ss.active = min(ss.active, len(ss.datasets) - 1)
     ss.active = st.selectbox(
         "Active dataset (new clicks go here)",
@@ -537,6 +624,7 @@ with right:
 
 # ---------------- Left column: mode, instructions, zoom, plot ----------------
 with left:
+    box_title("the plot")
     ss.mode = st.radio("What do clicks on the plot do?", MODES, horizontal=True,
                        index=MODES.index(ss.mode))
 
@@ -614,7 +702,7 @@ if click is not None:
 
 # ---------------- Editable table of the active dataset ----------------
 with right:
-    st.subheader(f"Points in “{ds['name']}”")
+    box_title(f"points in {ds['name']}")
     if cal is None:
         st.caption("Values appear here once the axes are calibrated.")
     else:
@@ -646,7 +734,7 @@ with right:
 
 # ---------------- Export ----------------
 with left:
-    st.subheader("4 · Download data")
+    box_title("download your data")
     total = sum(len(d_["points"]) for d_ in ss.datasets)
     if cal is None:
         st.caption("Calibrate the axes and add points to enable the download.")
@@ -665,3 +753,5 @@ with left:
         st.caption(f"{total} points in {n_sets} dataset(s).")
         with st.expander("Preview the CSV"):
             st.code(csv_text, language="text")
+
+page_footer()
