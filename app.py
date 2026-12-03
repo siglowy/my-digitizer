@@ -33,6 +33,23 @@ PALETTE = ["#d63384", "#3cb44b", "#4363d8", "#f58231", "#911eb4",
 st.set_page_config(page_title="Plot Digitizer", page_icon="🌸", layout="wide",
                    initial_sidebar_state="expanded")
 
+# Calligraphy font for the title (Great Vibes, from Google Fonts). All other text
+# uses the serif font set in .streamlit/config.toml.
+st.markdown(
+    """
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
+    h1 {
+        font-family: 'Great Vibes', cursive !important;
+        font-weight: 400 !important;
+        font-size: 3.4rem !important;
+        color: #d63384 !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 
 # ---------------------------------------------------------------------------
 # Image loading (Step 2)

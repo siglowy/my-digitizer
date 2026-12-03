@@ -5,4 +5,4 @@ primaryColor = "#d63384"              # buttons, sliders, selected options: rose
 backgroundColor = "#fff5f9"           # main page: very pale pink
 secondaryBackgroundColor = "#ffe3ef"  # sidebar, input boxes, tables: soft pink
 textColor = "#3d1f33"                 # dark plum, so text stays easy to read
-font = "sans serif"
+font = "serif"                        # Times-style serif font for all text
