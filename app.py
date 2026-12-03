@@ -33,20 +33,76 @@ PALETTE = ["#d63384", "#3cb44b", "#4363d8", "#f58231", "#911eb4",
 st.set_page_config(page_title="Plot Digitizer", page_icon="🌸", layout="wide",
                    initial_sidebar_state="expanded")
 
-# Calligraphy font for the title (Great Vibes, from Google Fonts). All other text
-# uses the serif font set in .streamlit/config.toml.
+# ---------------------------------------------------------------------------
+# Look and feel: fonts, background images and "card" styling.
+# Colours live in .streamlit/config.toml; the two images are in static/ and are
+# served by Streamlit at app/static/<name> (enableStaticServing in config.toml).
+# Each image sits under a see-through pale layer so text always stays readable.
+# ---------------------------------------------------------------------------
 st.markdown(
     """
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
+
+    /* Page background: pink sigilism texture, softened */
+    [data-testid="stAppViewContainer"] {
+        background:
+            linear-gradient(rgba(255, 245, 249, 0.55), rgba(255, 245, 249, 0.55)),
+            url("app/static/pink_sigilism.jpg") center / cover fixed;
+    }
+    [data-testid="stHeader"] { background: transparent; }
+
+    /* Sidebar background: coquette lace */
+    section[data-testid="stSidebar"] {
+        background:
+            linear-gradient(rgba(255, 250, 252, 0.45), rgba(255, 250, 252, 0.45)),
+            url("app/static/coquette_lace.jpg") center / cover;
+        border-right: 1px solid rgba(214, 51, 132, 0.25);
+    }
+
+    /* Main content on a frosted white card, so the background never fights the plot */
+    .block-container, [data-testid="stMainBlockContainer"] {
+        background: rgba(255, 255, 255, 0.82);
+        backdrop-filter: blur(4px);
+        border: 1px solid rgba(214, 51, 132, 0.18);
+        border-radius: 22px;
+        box-shadow: 0 10px 40px rgba(120, 40, 80, 0.12);
+        padding: 2rem 2.5rem 2.5rem !important;
+        margin-top: 2.5rem;
+        margin-bottom: 2.5rem;
+    }
+
+    /* Title: calligraphy, rose pink */
     h1 {
         font-family: 'Great Vibes', cursive !important;
         font-weight: 400 !important;
         font-size: 3.4rem !important;
         color: #d63384 !important;
+        letter-spacing: 0.5px;
     }
     section[data-testid="stSidebar"] h1 {
-        font-size: 2.5rem !important;      /* smaller in the sidebar so it fits on one line */
+        font-size: 2.5rem !important;     /* smaller in the sidebar so it fits on one line */
+    }
+
+    /* Section headings: small caps feel, with a thin pink underline */
+    h2, h3 {
+        letter-spacing: 0.04em;
+        border-bottom: 1px solid rgba(214, 51, 132, 0.25);
+        padding-bottom: 0.25rem;
+    }
+
+    /* Rounded, softly shadowed buttons; the plot gets a clean frame */
+    .stButton > button, .stDownloadButton > button {
+        border-radius: 999px !important;
+        box-shadow: 0 2px 8px rgba(214, 51, 132, 0.12);
+    }
+    [data-testid="stExpander"] {
+        border-radius: 14px !important;
+        background: rgba(255, 255, 255, 0.6);
+    }
+    iframe[title*="streamlit_image_coordinates"] {
+        border-radius: 10px;
+        box-shadow: 0 4px 18px rgba(120, 40, 80, 0.15);
     }
     </style>
     """,
@@ -377,7 +433,7 @@ def reset_zoom():
 # ---------------------------------------------------------------------------
 with st.sidebar:
     st.title("🌸 Plot Digitizer")
-    st.caption("Turn a picture of a graph back into numbers.")
+    st.caption("✧ turn a picture of a graph back into numbers ✧")
     st.markdown(
         "**How to use it**\n"
         "1. **Upload** an image of a plot\n"
