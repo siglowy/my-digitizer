@@ -68,8 +68,8 @@ st.markdown(
         border-radius: 22px;
         box-shadow: 0 10px 40px rgba(120, 40, 80, 0.12);
         padding: 2rem 2.5rem 2.5rem !important;
-        margin-top: 2.5rem;
-        margin-bottom: 2.5rem;
+        margin: 2.5rem 1.75rem;
+        max-width: calc(100% - 3.5rem);   /* even gap on both sides of the card */
     }
 
     /* Title: calligraphy, rose pink */
