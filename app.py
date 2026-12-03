@@ -43,13 +43,22 @@ st.markdown(
     """
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Pixelify+Sans:wght@400;600&display=swap');
+    /* ONE palette for the whole app: change a colour here and it changes everywhere */
+    :root {
+        --rose:      #d63384;   /* main accent: title, title bars, buttons */
+        --rose-deep: #a8235f;   /* darker accent: marquee, stripes, small text */
+        --pink:      #f19cc4;   /* borders and outlines */
+        --blush:     #fbdcea;   /* soft fills */
+        --cream:     #fff7fa;   /* the white-ish page */
+        --ink:       #3d1f33;   /* body text */
+    }
 
     /* Page: white polka dots over the pink sigilism image */
     [data-testid="stAppViewContainer"] {
-        background-color: #fbd3e6;
+        background-color: var(--blush);
         background-image:
             radial-gradient(rgba(255,255,255,0.9) 2.2px, transparent 2.6px),
-            linear-gradient(rgba(251, 211, 230, 0.55), rgba(251, 211, 230, 0.55)),
+            linear-gradient(rgba(251, 220, 234, 0.6), rgba(251, 220, 234, 0.6)),
             url("app/static/pink_sigilism.jpg");
         background-size: 26px 26px, cover, cover;
         background-attachment: fixed;
@@ -61,18 +70,18 @@ st.markdown(
         background:
             linear-gradient(rgba(255, 250, 252, 0.5), rgba(255, 250, 252, 0.5)),
             url("app/static/coquette_lace.jpg") center / cover;
-        border-right: 3px dashed #f19cc4;
+        border-right: 3px dashed var(--pink);
     }
 
     /* Main area: one big white "page" with a double pink border and a
        chunky retro offset shadow */
     .block-container, [data-testid="stMainBlockContainer"] {
-        background: #fffafc;
-        border: 3px solid #f19cc4;
-        outline: 2px dashed #f7c0da;
+        background: var(--cream);
+        border: 3px solid var(--pink);
+        outline: 2px dashed var(--pink);
         outline-offset: -12px;
         border-radius: 14px;
-        box-shadow: 8px 8px 0 #f7b6d4;
+        box-shadow: 8px 8px 0 var(--pink);
         padding: 1.6rem 2.4rem 2.4rem !important;
         margin: 2.2rem 1.75rem;
         max-width: calc(100% - 3.5rem);
@@ -83,7 +92,7 @@ st.markdown(
         font-family: 'Great Vibes', cursive !important;
         font-weight: 400 !important;
         font-size: 3.4rem !important;
-        color: #d63384 !important;
+        color: var(--rose) !important;
         padding: 0 !important;
     }
     section[data-testid="stSidebar"] h1 { font-size: 2.4rem !important; }
@@ -95,27 +104,27 @@ st.markdown(
             linear-gradient(90deg, rgba(241,156,196,0.45) 50%, transparent 50%),
             linear-gradient(rgba(241,156,196,0.45) 50%, transparent 50%);
         background-size: 22px 22px;
-        border: 2px solid #f19cc4;
+        border: 2px solid var(--pink);
         border-radius: 12px;
         padding: 0.9rem;
         text-align: center;
     }
     .y2k-banner .label {
         display: inline-block;
-        background: #fffafc;
-        border: 2px dashed #f19cc4;
+        background: var(--cream);
+        border: 2px dashed var(--pink);
         border-radius: 999px;
         padding: 0.1rem 2.2rem 0.4rem;
     }
     .y2k-banner .tagline, .y2k-marquee, .y2k-bar, .y2k-badge {
         font-family: 'Pixelify Sans', monospace;
     }
-    .y2k-banner .tagline { color: #9c2a63; font-size: 0.95rem; margin-top: -0.4rem; }
+    .y2k-banner .tagline { color: var(--rose-deep); font-size: 0.95rem; margin-top: -0.4rem; }
 
     /* Scrolling MySpace marquee */
     .y2k-marquee {
-        background: #3d1f33;
-        color: #ffd1e6;
+        background: var(--rose-deep);
+        color: #fff;
         border-radius: 8px;
         padding: 0.25rem 0;
         margin: 0.7rem 0 1.1rem;
@@ -125,11 +134,11 @@ st.markdown(
 
     /* Striped title bar used on each box ("♡ datasets ♡" etc.) */
     .y2k-bar {
-        background: repeating-linear-gradient(45deg, #d63384 0 8px, #e2559b 8px 16px);
+        background: repeating-linear-gradient(45deg, var(--rose) 0 8px, var(--rose-deep) 8px 16px);
         color: #fff;
-        text-shadow: 1px 1px 0 #7a1747;
+        text-shadow: 1px 1px 0 rgba(0,0,0,0.25);
         border: 2px solid #fff;
-        outline: 2px solid #f19cc4;
+        outline: 2px solid var(--pink);
         border-radius: 8px;
         padding: 0.2rem 0.6rem;
         margin: 0.6rem 0 0.7rem;
@@ -144,23 +153,29 @@ st.markdown(
     .y2k-badge {
         display: inline-block;
         width: 88px; height: 31px; line-height: 27px;
-        margin: 2px; border: 2px outset #f7c0da; border-radius: 3px;
+        margin: 2px; border: 2px outset var(--pink); border-radius: 3px;
         font-size: 0.75rem; color: #fff; text-shadow: 1px 1px 0 #00000055;
     }
-    .y2k-footer .small { font-size: 0.8rem; color: #9c2a63; margin-top: 0.4rem; }
+    .y2k-footer .small { font-size: 0.8rem; color: var(--rose-deep); margin-top: 0.4rem; }
 
     /* Rounded pill buttons in the pixel font */
     .stButton > button, .stDownloadButton > button {
         border-radius: 999px !important;
-        border: 2px solid #f19cc4 !important;
+        border: 2px solid var(--pink) !important;
         font-family: 'Pixelify Sans', monospace !important;
     }
     [data-testid="stExpander"] {
-        border: 2px dashed #f19cc4 !important;
+        border: 2px dashed var(--pink) !important;
         border-radius: 12px !important;
     }
+    [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) {
+        background: var(--blush) !important;
+        border: 2px dashed var(--pink);
+        color: var(--ink) !important;
+    }
+    [data-testid="stAlertContentInfo"], [data-testid="stAlertContentInfo"] * { color: var(--ink) !important; }
     iframe[title*="streamlit_image_coordinates"] {
-        border: 3px solid #f19cc4;
+        border: 3px solid var(--pink);
         border-radius: 10px;
     }
     </style>
@@ -177,7 +192,7 @@ def box_title(text):
 def page_header():
     """Gingham banner with the title, plus the scrolling marquee underneath."""
     st.markdown(
-        '<div class="y2k-banner"><div class="label"><h1>🌸 Plot Digitizer</h1>'
+        '<div class="y2k-banner"><div class="label"><h1>Plot Digitizer</h1>'
         '<div class="tagline">✧ turn a picture of a graph back into numbers ✧</div></div></div>'
         '<div class="y2k-marquee"><marquee scrollamount="4">'
         '✧･ﾟ: *✧･ﾟ:* &nbsp; welcome to the plot digitizer ♡ upload a graph ♡ calibrate the axes '
@@ -189,8 +204,8 @@ def page_header():
 
 def page_footer():
     """Little 88x31-style badges at the bottom of the page."""
-    badges = [("♡ NE111", "#d63384"), ("python", "#4b7bc7"),
-              ("streamlit", "#ff4b4b"), ("y2k 4ever", "#9b59b6")]
+    badges = [("♡ NE111", "var(--rose)"), ("python", "var(--rose-deep)"),
+              ("streamlit", "var(--rose)"), ("y2k 4ever", "var(--rose-deep)")]
     html = "".join(f'<span class="y2k-badge" style="background:{c}">{t}</span>' for t, c in badges)
     st.markdown(f'<div class="y2k-footer">{html}'
                 '<div class="small">made with ♡ · best viewed on any browser</div></div>',
@@ -519,7 +534,7 @@ def reset_zoom():
 # Sidebar: how-to, upload, axis labels
 # ---------------------------------------------------------------------------
 with st.sidebar:
-    st.title("🌸 Plot Digitizer")
+    st.title("Plot Digitizer")
     st.markdown(
         "**How to use it**\n"
         "1. **Upload** an image of a plot\n"
