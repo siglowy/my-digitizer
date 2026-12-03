@@ -205,7 +205,7 @@ def page_header():
 def page_footer():
     """Little 88x31-style badges at the bottom of the page."""
     badges = [("♡ NE111", "var(--rose)"), ("python", "var(--rose-deep)"),
-              ("streamlit", "var(--rose)"), ("y2k 4ever", "var(--rose-deep)")]
+              ("streamlit", "var(--rose)")]
     html = "".join(f'<span class="y2k-badge" style="background:{c}">{t}</span>' for t, c in badges)
     st.markdown(f'<div class="y2k-footer">{html}'
                 '<div class="small">made with ♡ · best viewed on any browser</div></div>',
